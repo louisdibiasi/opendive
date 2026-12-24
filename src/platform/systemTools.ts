@@ -28,7 +28,7 @@ function resolveUserPath(input: string): string {
   const home = os.homedir();
   const trimmed = input.trim();
   if (trimmed === "~") return home;
-  if (trimmed.startsWith("~/")) return path.join(home, trimmed.slice(2));
+  if (trimmed.startsWith("~/") || (process.platform === "win32" && trimmed.startsWith("~\\"))) return path.join(home, trimmed.slice(2));
   return path.isAbsolute(trimmed) ? path.normalize(trimmed) : path.resolve(home, trimmed);
 }
 

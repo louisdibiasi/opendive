@@ -6,6 +6,7 @@
  * by tests with a fake backend; the real fs/process/desktop backend lives in
  * src/platform/systemTools.ts.
  */
+import { posix } from "node:path";
 import { DANGEROUS_TYPED_RE } from "./policy";
 import { controlModeInfo, modeAllowsSystemTools, modeAllowsVisibleInput, type ControlMode } from "./controlMode";
 import { parseLiveLines } from "./liveCommands";
@@ -180,16 +181,24 @@ function cleanIdentifier(value: unknown, field: string): string | { error: strin
   return clean;
 }
 
+/** Lower-case, forward-slash form with "~", "$HOME", ".", ".." and relative parts resolved against home. */
+function normalizeDeletePath(input: string, home: string): string {
+  const slashed = input.trim().replace(/\\/g, "/").toLowerCase();
+  const expanded = slashed.replace(/^(?:~|\$home|\$\{home\})(?=\/|$)/, home || "~");
+  const absolute = /^(?:\/|[a-z]:|~)/.test(expanded) || !home ? expanded : `${home}/${expanded}`;
+  return posix.normalize(absolute).replace(/\/+$/, "") || "/";
+}
+
 function isProtectedDelete(path: string, home?: string): boolean {
-  const lower = path.trim().toLowerCase().replace(/\/+$/, "") || "/";
-  if (PROTECTED_DELETE_PATHS.has(lower)) return true;
-  if (/^\/home\/[^/]+$/i.test(lower) || /^\/users\/[^/]+$/i.test(lower)) return true;
-  if (lower === "/home" || lower === "/users" || lower === "/usr" || lower === "/etc" || lower === "/var") return true;
-  if (home) {
-    const h = home.trim().toLowerCase().replace(/\/+$/, "");
-    if (h && lower === h) return true;
-  }
-  return false;
+  const base = home ? normalizeDeletePath(home, "") : "";
+  const target = normalizeDeletePath(path, base);
+  // With no home to resolve against, "." and ".." could be anything.
+  if (target === "." || target === ".." || target.startsWith("../")) return true;
+  if (PROTECTED_DELETE_PATHS.has(target)) return true;
+  if (/^\/(?:home|users)\/[^/]+$/.test(target)) return true;
+  if (/^[a-z]:(?:\/(?:\*|windows|programdata|program files(?: \(x86\))?|users(?:\/[^/]+)?))?$/.test(target)) return true;
+  // Home itself, or any folder that contains it.
+  return Boolean(base) && (base === target || base.startsWith(`${target}/`));
 }
 
 function stepFromRaw(
