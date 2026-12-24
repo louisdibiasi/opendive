@@ -84,7 +84,8 @@ export function nativeLaunchCommand(platform: NodeJS.Platform, target: string): 
 
   if (platform === "win32") {
     if (url) return { bin: "rundll32", args: ["url.dll,FileProtocolHandler", url] };
-    if (/\.lnk$/i.test(trimmed) && fs.existsSync(trimmed)) return { bin: "cmd", args: ["/c", "start", "", trimmed] };
+    // ShellExecute directly: cmd.exe would read "&" in a shortcut path as a second command.
+    if (/\.lnk$/i.test(trimmed) && fs.existsSync(trimmed)) return { bin: "rundll32", args: ["shell32.dll,ShellExec_RunDLL", trimmed] };
     const apps: Record<string, string> = {
       chrome: "chrome",
       "google-chrome": "chrome",
