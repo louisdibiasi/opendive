@@ -15,6 +15,7 @@ import type {
   SystemWindow,
 } from "../core/systemTools";
 import { listInstalledApps, spawnLaunch } from "./injector";
+import { resolveUserPath } from "../core/userPath";
 
 const MAX_READ_BYTES = 256 * 1024;
 const MAX_LIST_ENTRIES = 400;
@@ -22,14 +23,6 @@ const MAX_SEARCH_RESULTS = 100;
 const MAX_SEARCH_DEPTH = 8;
 const MAX_SEARCH_VISITS = 6000;
 const MAX_COMMAND_BUFFER = 512 * 1024;
-
-function resolveUserPath(input: string): string {
-  const home = os.homedir();
-  const trimmed = input.trim();
-  if (trimmed === "~") return home;
-  if (trimmed.startsWith("~/") || (process.platform === "win32" && trimmed.startsWith("~\\"))) return path.join(home, trimmed.slice(2));
-  return path.isAbsolute(trimmed) ? path.normalize(trimmed) : path.resolve(home, trimmed);
-}
 
 interface HelperResult {
   stdout: string;

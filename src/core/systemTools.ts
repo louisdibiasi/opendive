@@ -8,6 +8,7 @@
  */
 import { posix } from "node:path";
 import { approvalText } from "./approvalText";
+import { resolveUserPath } from "./userPath";
 import { launchNeedsApproval } from "./launchPolicy";
 import { DANGEROUS_TYPED_RE } from "./policy";
 import { controlModeInfo, modeAllowsSystemTools, modeAllowsVisibleInput, type ControlMode } from "./controlMode";
@@ -296,7 +297,7 @@ export function parseSystemCall(raw: unknown, opts: ValidateSystemOptions = {}, 
     case "run_command": {
       const command = cleanString(a.command, "command", 4000);
       if (typeof command !== "string") return { ok: false, error: command.error };
-      let cwd: string | undefined;
+      let cwd = "~";
       if (a.cwd !== undefined && a.cwd !== null && a.cwd !== "") {
         const clean = cleanPath(a.cwd, "cwd");
         if (typeof clean !== "string") return { ok: false, error: clean.error };
@@ -308,7 +309,8 @@ export function parseSystemCall(raw: unknown, opts: ValidateSystemOptions = {}, 
         if (!Number.isFinite(n)) return { ok: false, error: "timeoutMs must be a number" };
         timeoutMs = Math.min(120_000, Math.max(100, Math.round(n)));
       }
-      return { ok: true, call: { op, command, cwd, timeoutMs } };
+      // Resolved once: the approval shows exactly the directory the command runs in.
+      return { ok: true, call: { op, command, cwd: resolveUserPath(cwd, opts.home), timeoutMs } };
     }
     case "get_setting":
     case "set_setting": {
@@ -445,14 +447,14 @@ export interface SystemRisk {
 
 type SystemCallWithoutWorkflow = Exclude<SystemCall, { op: "workflow_run" }>;
 
-/** Where run_command will run, as the backend resolves it (relative paths start at home). */
-function workingDirectory(cwd = "~"): string {
-  return /^(?:~|\/|\\|[a-z]:)/i.test(cwd) ? cwd : `~/${cwd}`;
+/** JSON strings, so a quote in the directory cannot pass itself off as the command. */
+function commandSubject(call: { command: string; cwd?: string }): string {
+  return `command in ${JSON.stringify(call.cwd ?? resolveUserPath("~"))}: ${JSON.stringify(call.command)}`;
 }
 
 /** Like describeSystemCall, but with nothing silently cut: this is what the user approves. */
 function approvalSubject(call: SystemCallWithoutWorkflow): string {
-  if (call.op === "run_command") return `run command in "${workingDirectory(call.cwd)}": "${call.command}"`;
+  if (call.op === "run_command") return `run ${commandSubject(call)}`;
   if (call.op === "set_setting") return `set ${call.schema} ${call.key} to "${call.value}"`;
   return describeSystemCall(call);
 }
@@ -496,7 +498,7 @@ function riskForSingle(call: SystemCallWithoutWorkflow, prefix = ""): SystemRisk
     case "run_command": {
       const danger = DANGEROUS_TYPED_RE.test(call.command) || /\brm\s+-[^\s]*[rf]|\bsudo\b|\bchmod\s+777\b|\bkillall\b/i.test(call.command);
       return danger
-        ? dangerous("terminal command looks destructive", `Approve destructive terminal command in "${workingDirectory(call.cwd)}": "${call.command}"?`)
+        ? dangerous("terminal command looks destructive", `Approve destructive terminal ${commandSubject(call)}?`)
         : mutate("runs a terminal command");
     }
     case "set_setting":
