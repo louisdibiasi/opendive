@@ -459,8 +459,14 @@
     window.opendive.openSettings();
   });
   quitBtn.addEventListener("click", () => window.opendive.quit());
+  // Nothing can be approved before its end has been on screen.
+  const gateApprove = () => {
+    approveBtn.disabled = confirmQ.scrollHeight - confirmQ.clientHeight - confirmQ.scrollTop > 2;
+  };
+  confirmQ.addEventListener("scroll", gateApprove);
+  new ResizeObserver(gateApprove).observe(confirmQ);
   approveBtn.addEventListener("click", () => {
-    if (confirmId === null) return;
+    if (confirmId === null || approveBtn.disabled) return;
     window.opendive.confirmRespond(confirmId, true);
     confirmBox.hidden = true;
     confirmId = null;
@@ -594,8 +600,11 @@
       case "confirm":
         confirmId = ev.id;
         confirmQ.textContent = ev.question || "Approve this action?";
+        confirmQ.scrollTop = 0;
+        approveBtn.disabled = true;
         applyConfirmPreview(ev.preview);
         confirmBox.hidden = false;
+        gateApprove();
         applyExpanded();
         break;
       case "confirm-clear":

@@ -432,9 +432,17 @@ body {
   flex: 1 1 auto;
   min-width: 0;
   overflow-wrap: anywhere;
+  white-space: pre-wrap;
+  max-height: 150px;
+  overflow-y: auto;
   font-size: 12px;
   line-height: 1.4;
   color: #e5e5e5;
+}
+
+.confirm-actions button:disabled {
+  opacity: 0.4;
+  cursor: default;
 }
 
 .confirm-actions {
