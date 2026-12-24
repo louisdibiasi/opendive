@@ -6159,7 +6159,8 @@ function registerIpc(): void {
     return true;
   });
 
-  ipcMain.on("opendive:confirm-response", (_evt, id: number, approved: boolean) => {
+  ipcMain.on("opendive:confirm-response", (evt, id: number, approved: boolean) => {
+    if (!isTrustedSender(evt.sender, liveWindowContents([bar]))) return;
     resolveConfirm(Number(id), approved === true);
   });
 
