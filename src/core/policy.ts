@@ -249,6 +249,10 @@ export function assessRisk(
         `Run this dangerous command? ${summary}`,
       );
     }
+    // A newline is typed as Enter, which can send or submit just like the key.
+    if (/[\r\n]/.test(action.text) && (RISKY_WORD_RE.test(action.text) || isRiskyContext(task, history))) {
+      return risky("risky-enter", "typed newline can send or submit", `Send or submit? ${summary}`);
+    }
     return none();
   }
 
