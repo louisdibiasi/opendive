@@ -460,8 +460,9 @@
   });
   quitBtn.addEventListener("click", () => window.opendive.quit());
   // Nothing can be approved before its end has been on screen.
+  const canApprove = window.createApproveGate(confirmQ);
   const gateApprove = () => {
-    approveBtn.disabled = confirmQ.scrollHeight - confirmQ.clientHeight - confirmQ.scrollTop > 2;
+    approveBtn.disabled = !canApprove(confirmId);
   };
   confirmQ.addEventListener("scroll", gateApprove);
   new ResizeObserver(gateApprove).observe(confirmQ);
@@ -600,12 +601,11 @@
       case "confirm":
         confirmId = ev.id;
         confirmQ.textContent = ev.question || "Approve this action?";
-        confirmQ.scrollTop = 0;
         approveBtn.disabled = true;
         applyConfirmPreview(ev.preview);
         confirmBox.hidden = false;
-        gateApprove();
         applyExpanded();
+        gateApprove();
         break;
       case "confirm-clear":
         if (confirmId === ev.id || ev.id === undefined) {
