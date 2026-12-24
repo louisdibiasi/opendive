@@ -157,6 +157,7 @@ import { DeepSeekActor, MockActor } from "../model";
 import { FrameBus, GstPipeWireCapture } from "../platform/capture";
 import { LocalLaunchExecutor, PortalExecutor, VirtualExecutor, listInstalledApps } from "../platform/injector";
 import { NativeExecutor, nativeInputSize } from "../platform/native";
+import { watchStopRequests } from "../core/stopRequest";
 import { shortcutLabels, stopAccelerator } from "../core/shortcuts";
 import { PortalSession, portalCapabilities } from "../platform/portal";
 import {
@@ -6254,6 +6255,7 @@ app.whenReady().then(() => {
   setupTray();
   if (app.isPackaged) setTimeout(() => void checkForUpdates(true), 4500);
   writePidFile();
+  if (process.platform === "win32") watchStopRequests(cfg.configDir, () => void stopActive("Stopped from CLI"));
   setState("idle");
   if (shouldShowOnboarding(readJsonFile(SETTINGS_FILE), process.env)) {
     setTimeout(() => {
