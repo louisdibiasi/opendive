@@ -29,7 +29,7 @@ test("the approval card scrolls and Approve waits until the end was on screen", 
   assert.match(rule, /overflow-y: auto/);
   assert.match(rule, /white-space: pre-wrap/);
   const js = fs.readFileSync(path.join(renderer, "bar.js"), "utf8");
-  assert.match(js, /approveBtn\.disabled = .*confirmQ\.scrollHeight/);
+  assert.match(js, /approveBtn\.disabled = !canApprove\(confirmId\)/);
   assert.match(js, /if \(confirmId === null \|\| approveBtn\.disabled\) return;/);
 });
 
