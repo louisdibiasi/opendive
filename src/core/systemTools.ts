@@ -721,7 +721,16 @@ export async function executeSystemCall(raw: unknown, opts: SystemExecutionOptio
           risk: lastRisk,
         };
       }
-      if ((opts.confirmActions ?? true) && opts.requestConfirmation) {
+      if (opts.confirmActions ?? true) {
+        if (!opts.requestConfirmation) {
+          return {
+            ok: false,
+            summary,
+            output: `${outputs.join("\n")}\nConfirmation is required for step ${i + 1}, but no confirmation channel is available. It was not executed.`.trim(),
+            error: "confirmation unavailable",
+            risk: lastRisk,
+          };
+        }
         const q = `Approve workflow step ${i + 1}: run visible act lines "${step.lines.join(" ; ").slice(0, 120)}"?`;
         const approved = await opts.requestConfirmation(q, opts.signal);
         if (!approved) {
