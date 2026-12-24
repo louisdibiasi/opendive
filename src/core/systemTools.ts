@@ -8,6 +8,7 @@
  */
 import { posix } from "node:path";
 import { approvalText } from "./approvalText";
+import { launchNeedsApproval } from "./launchPolicy";
 import { DANGEROUS_TYPED_RE } from "./policy";
 import { controlModeInfo, modeAllowsSystemTools, modeAllowsVisibleInput, type ControlMode } from "./controlMode";
 import { parseLiveLines } from "./liveCommands";
@@ -500,7 +501,7 @@ function riskForSingle(call: SystemCallWithoutWorkflow, prefix = ""): SystemRisk
     case "close_window":
       return dangerous("closes a window that may hold unsaved work", `Approve closing window ${call.window}?`);
     case "launch_app":
-      return mutate("launches an app or URL", false);
+      return mutate("launches an app or URL", launchNeedsApproval(call.target));
     case "clipboard_write":
       return mutate("replaces the clipboard", false);
   }
