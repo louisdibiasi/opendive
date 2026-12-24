@@ -1,5 +1,8 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import * as fs from "node:fs";
+import * as path from "node:path";
+import { findRepoRoot } from "../src/config";
 import { assessRisk } from "../src/core/policy";
 import { assessSystemRisk, executeSystemCall, type SystemBackend } from "../src/core/systemTools";
 
@@ -12,11 +15,22 @@ test("command approvals show the whole command", () => {
   }
 });
 
-test("very long commands are visibly cut in the middle and keep the end", () => {
-  const { question } = assessSystemRisk({ op: "run_command", command: `echo ${"a".repeat(3000)}\n&& tail-marker` });
-  assert.match(question, /\[\.\.\. \d+ characters hidden \.\.\.\]/);
-  assert.match(question, /⏎ && tail-marker"/);
-  assert.ok(question.length < 500);
+test("very long commands are shown in full", () => {
+  const command = `echo ${"a".repeat(1500)} && payload ${"b".repeat(1500)}\n&& tail-marker`;
+  const { question } = assessSystemRisk({ op: "run_command", command });
+  assert.ok(question.includes(command));
+});
+
+test("the approval card scrolls and Approve waits until the end was on screen", () => {
+  const renderer = path.join(findRepoRoot(), "src", "electron", "renderer");
+  const css = fs.readFileSync(path.join(renderer, "bar.css"), "utf8");
+  const rule = /\.confirm-text \{([^}]*)\}/.exec(css)![1];
+  assert.match(rule, /max-height:/);
+  assert.match(rule, /overflow-y: auto/);
+  assert.match(rule, /white-space: pre-wrap/);
+  const js = fs.readFileSync(path.join(renderer, "bar.js"), "utf8");
+  assert.match(js, /approveBtn\.disabled = .*confirmQ\.scrollHeight/);
+  assert.match(js, /if \(confirmId === null \|\| approveBtn\.disabled\) return;/);
 });
 
 test("typed commands and settings values are not silently cut", () => {
