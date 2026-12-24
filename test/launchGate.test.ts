@@ -13,7 +13,7 @@ test("Windows programs that are not known apps need approval before launch", () 
 test("web addresses, everyday apps and Start Menu shortcuts launch directly", () => {
   const shortcut = "C:\\ProgramData\\Microsoft\\Windows\\Start Menu\\Programs\\Paint.lnk";
   for (const target of ["https://example.com", "github.com/x", "chrome", "Notepad", "calculator", "files", shortcut]) {
-    assert.equal(launchNeedsApproval(target, "win32"), false, target);
+    assert.equal(launchNeedsApproval(target, "win32", { ProgramData: "C:\\ProgramData" }), false, target);
   }
   assert.equal(launchNeedsApproval("shutdown", "linux"), false);
 });
