@@ -24,16 +24,35 @@ export const SEMANTIC_RISK_WORD_RE =
 /** Reset/erase labels that are only risky when they read as whole controls. */
 export const SEMANTIC_RESET_RE = /^(?:reset|erase|clear|wipe)(?:\s+(?:all|form|settings|password|history|everything))?$/i;
 
-/** Key chords that are always consequential regardless of task wording. */
+const KEY_ALIASES: Record<string, string> = {
+  control: "ctrl",
+  control_l: "ctrl",
+  primary: "ctrl",
+  option: "alt",
+  alt_l: "alt",
+  win: "super",
+  meta: "super",
+  cmd: "super",
+  command: "super",
+  super_l: "super",
+  del: "delete",
+  return: "enter",
+};
+const MODIFIER_ORDER = ["ctrl", "alt", "shift", "super"];
+
+/** One spelling per chord, so key order and aliases cannot slip past the gate. */
+function canonicalChord(parts: string[]): string {
+  const names = parts.map((p) => KEY_ALIASES[p] ?? p);
+  return [...MODIFIER_ORDER.filter((m) => names.includes(m)), ...names.filter((n) => !MODIFIER_ORDER.includes(n))].join("+");
+}
+
+/** Key chords that are always consequential regardless of task wording (canonical spelling). */
 export const DANGEROUS_CHORDS: ReadonlySet<string> = new Set([
   "shift+delete",
-  "shift+del",
   "ctrl+shift+delete",
-  "cmd+shift+delete",
-  "command+shift+delete",
+  "shift+super+delete",
   "alt+f4",
   "ctrl+alt+delete",
-  "ctrl+alt+del",
   "super+delete",
 ]);
 
@@ -44,17 +63,7 @@ export interface ActionSemanticContext {
   ocrLabel?: string;
 }
 
-const CLOSE_CHORDS = new Set([
-  "ctrl+w",
-  "ctrl+shift+w",
-  "ctrl+q",
-  "cmd+w",
-  "cmd+q",
-  "command+w",
-  "command+q",
-  "alt+f4",
-  "super+q",
-]);
+const CLOSE_CHORDS = new Set(["ctrl+w", "ctrl+shift+w", "ctrl+q", "super+w", "super+q", "alt+f4"]);
 
 function truncate(value: string, max = 60): string {
   const clean = String(value || "").replace(/\s+/g, " ").trim();
@@ -196,7 +205,7 @@ export function assessSemanticRisk(action: Action, meta?: ActionSemanticContext)
   }
   if (action.type === "key") {
     const chord = keyChordParts(action.keys).join("+");
-    if (DANGEROUS_CHORDS.has(chord)) {
+    if (DANGEROUS_CHORDS.has(canonicalChord(keyChordParts(action.keys)))) {
       return {
         risky: true,
         kind: "dangerous-chord",
@@ -248,7 +257,7 @@ export function assessRisk(
     if (semantic) return semantic;
     const parts = keyChordParts(action.keys);
     const chord = parts.join("+");
-    if (CLOSE_CHORDS.has(chord) && (isRiskyContext(task, history) || CLOSE_WORD_RE.test(task))) {
+    if (CLOSE_CHORDS.has(canonicalChord(parts)) && (isRiskyContext(task, history) || CLOSE_WORD_RE.test(task))) {
       return risky(
         "risky-key",
         `shortcut ${chord} closes a tab, window, or app`,
