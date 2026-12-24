@@ -27,6 +27,15 @@ export function resolveNativePoint(nx: number, ny: number, width: number, height
   };
 }
 
+/** Coordinate space of the input bridge: physical pixels on Windows, points (CoreGraphics) on macOS. */
+export function nativeInputSize(
+  platform: NodeJS.Platform,
+  display: { size: { width: number; height: number }; scaleFactor: number },
+): { width: number; height: number } {
+  const scale = platform === "win32" ? display.scaleFactor || 1 : 1;
+  return { width: Math.round(display.size.width * scale), height: Math.round(display.size.height * scale) };
+}
+
 export interface NativeExecutorOptions {
   platform: NodeJS.Platform;
   /** Screen width and height in the units used by the OS input bridge. */
