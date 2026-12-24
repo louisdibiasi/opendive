@@ -431,6 +431,7 @@ body {
 .confirm-text {
   flex: 1 1 auto;
   min-width: 0;
+  overflow-wrap: anywhere;
   font-size: 12px;
   line-height: 1.4;
   color: #e5e5e5;
