@@ -156,7 +156,7 @@ import { createLiveBackend, resamplePcm16, type LiveBackend, type LiveEvent, typ
 import { DeepSeekActor, MockActor } from "../model";
 import { FrameBus, GstPipeWireCapture } from "../platform/capture";
 import { LocalLaunchExecutor, PortalExecutor, VirtualExecutor, listInstalledApps } from "../platform/injector";
-import { NativeExecutor } from "../platform/native";
+import { NativeExecutor, nativeInputSize } from "../platform/native";
 import { shortcutLabels, stopAccelerator } from "../core/shortcuts";
 import { PortalSession, portalCapabilities } from "../platform/portal";
 import {
@@ -1575,7 +1575,6 @@ async function startTask(taskRaw: string, virtual: boolean): Promise<{ ok: boole
           );
         }
         const display = screen.getPrimaryDisplay();
-        const scale = process.platform === "win32" ? display.scaleFactor || 1 : 1;
         const helpersDir = app.isPackaged ? path.join(process.resourcesPath, "native") : path.join(app.getAppPath(), "native");
         const nativeActor = offlineAction
           ? new MockActor([offlineAction, { type: "done", summary: "Offline demo complete." }])
@@ -1593,8 +1592,7 @@ async function startTask(taskRaw: string, virtual: boolean): Promise<{ ok: boole
             });
         const nativeExecutor = new NativeExecutor({
           platform: process.platform,
-          width: Math.round(display.size.width * scale),
-          height: Math.round(display.size.height * scale),
+          ...nativeInputSize(process.platform, display),
           helpersDir,
         });
         sendBar({ type: "notice", message: `Experimental ${process.platform} backend active.` });
@@ -5112,7 +5110,7 @@ async function startLiveSession(): Promise<void> {
       });
     } else {
       // Windows and macOS: Electron desktopCapturer frames at physical pixel
-      // resolution plus the native input bridge, matching NativeExecutor space.
+      // resolution; the native input bridge takes pixels (Windows) or points (macOS).
       const display = screen.getPrimaryDisplay();
       const scale = display.scaleFactor || 1;
       const pixelWidth = Math.round(display.bounds.width * scale);
@@ -5129,7 +5127,7 @@ async function startLiveSession(): Promise<void> {
       console.error(`[live] frame ${first.width}x${first.height} (desktop ${pixelWidth}x${pixelHeight}, jpeg ${first.jpeg.length} bytes)`);
       if (abort.signal.aborted || voicePaused) return;
       const helpersDir = app.isPackaged ? path.join(process.resourcesPath, "native") : path.join(app.getAppPath(), "native");
-      liveExecutor = new NativeExecutor({ platform: process.platform, width: pixelWidth, height: pixelHeight, helpersDir, timeoutMs: 12_000 });
+      liveExecutor = new NativeExecutor({ platform: process.platform, ...nativeInputSize(process.platform, display), helpersDir, timeoutMs: 12_000 });
     }
 
     if (cfg.liveProvider === "none") throw new Error("No live provider configured");
