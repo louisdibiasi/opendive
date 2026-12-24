@@ -158,6 +158,7 @@ import { FrameBus, GstPipeWireCapture } from "../platform/capture";
 import { LocalLaunchExecutor, PortalExecutor, VirtualExecutor, listInstalledApps } from "../platform/injector";
 import { NativeExecutor, nativeInputSize } from "../platform/native";
 import { watchStopRequests } from "../core/stopRequest";
+import { approvalText } from "../core/approvalText";
 import { shortcutLabels, stopAccelerator } from "../core/shortcuts";
 import { PortalSession, portalCapabilities } from "../platform/portal";
 import {
@@ -1066,7 +1067,7 @@ function requestConfirmation(
   preview?: ApprovalPreview | ApprovalPreviewPayload | null,
 ): Promise<boolean> {
   const id = ++confirmSeq;
-  sendBar({ type: "confirm", id, question, ...(preview ? { preview } : {}) });
+  sendBar({ type: "confirm", id, question: approvalText(question), ...(preview ? { preview } : {}) });
   return new Promise<boolean>((resolve) => {
     const finish = (approved: boolean) => {
       if (!pendingConfirms.has(id)) return;

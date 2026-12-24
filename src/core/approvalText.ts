@@ -1,4 +1,10 @@
-/** Text shown in approval prompts. Nothing is ever cut: the card scrolls instead. */
+/**
+ * Text shown in approval prompts. Nothing is ever cut (the card scrolls), and
+ * control, bidi and invisible characters become visible escapes so they cannot
+ * reorder or hide what the user is approving.
+ */
+const UNPRINTABLE_RE = /[\p{Cc}\p{Cf}\u2028\u2029]/gu;
+
 export function approvalText(value: string): string {
-  return value.trim();
+  return value.replace(UNPRINTABLE_RE, (ch) => `\\u{${ch.codePointAt(0)!.toString(16).toUpperCase()}}`);
 }
