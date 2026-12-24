@@ -4,6 +4,7 @@
  */
 import type { Action, ActionRecord } from "../types";
 import { approvalText } from "./approvalText";
+import { launchNeedsApproval } from "./launchPolicy";
 
 export const RISKY_WORD_RE =
   /\b(send|submit|delete|remove|erase|purchase|buy|pay|payment|checkout|order|publish|post|tweet|transfer|book|subscribe|unsubscribe|drop|truncate|confirm|sign|archive|reset|message|msg|messaging|reply|respond|email|e-mail|mail|text|sms|dm|chat|whatsapp|telegram|signal|slack|discord|comment|share|upload|invite|contact|tell|inform|notify|ping|wipe|clear|discard|overwrite|replace|uninstall|refund|withdraw|allow|grant|approve|accept|reject|decline|report|block|ban|merge|deploy|release)\b/i;
@@ -255,6 +256,10 @@ export function assessRisk(
       return risky("risky-enter", "typed newline can send or submit", `Send or submit? type "${approvalText(action.text)}"`);
     }
     return none();
+  }
+
+  if (action.type === "launch" && action.target && launchNeedsApproval(action.target)) {
+    return risky("dangerous-command", "runs a program that is not a known app", `Launch "${approvalText(action.target)}"?`);
   }
 
   if (action.type === "key") {
