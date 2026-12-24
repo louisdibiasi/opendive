@@ -445,9 +445,14 @@ export interface SystemRisk {
 
 type SystemCallWithoutWorkflow = Exclude<SystemCall, { op: "workflow_run" }>;
 
+/** Where run_command will run, as the backend resolves it (relative paths start at home). */
+function workingDirectory(cwd = "~"): string {
+  return /^(?:~|\/|\\|[a-z]:)/i.test(cwd) ? cwd : `~/${cwd}`;
+}
+
 /** Like describeSystemCall, but with nothing silently cut: this is what the user approves. */
 function approvalSubject(call: SystemCallWithoutWorkflow): string {
-  if (call.op === "run_command") return `run command "${call.command}"`;
+  if (call.op === "run_command") return `run command in "${workingDirectory(call.cwd)}": "${call.command}"`;
   if (call.op === "set_setting") return `set ${call.schema} ${call.key} to "${call.value}"`;
   return describeSystemCall(call);
 }
@@ -491,7 +496,7 @@ function riskForSingle(call: SystemCallWithoutWorkflow, prefix = ""): SystemRisk
     case "run_command": {
       const danger = DANGEROUS_TYPED_RE.test(call.command) || /\brm\s+-[^\s]*[rf]|\bsudo\b|\bchmod\s+777\b|\bkillall\b/i.test(call.command);
       return danger
-        ? dangerous("terminal command looks destructive", `Approve destructive terminal command: "${call.command}"?`)
+        ? dangerous("terminal command looks destructive", `Approve destructive terminal command in "${workingDirectory(call.cwd)}": "${call.command}"?`)
         : mutate("runs a terminal command");
     }
     case "set_setting":
