@@ -18,7 +18,7 @@ test("command approvals show the whole command", () => {
 test("very long commands are shown in full", () => {
   const command = `echo ${"a".repeat(1500)} && payload ${"b".repeat(1500)}\n&& tail-marker`;
   const { question } = assessSystemRisk({ op: "run_command", command });
-  assert.ok(question.includes(command));
+  assert.ok(question.includes(command.replace("\n", "\\u{A}")), question);
 });
 
 test("the approval card scrolls and Approve waits until the end was on screen", () => {

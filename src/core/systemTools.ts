@@ -447,8 +447,8 @@ type SystemCallWithoutWorkflow = Exclude<SystemCall, { op: "workflow_run" }>;
 
 /** Like describeSystemCall, but with nothing silently cut: this is what the user approves. */
 function approvalSubject(call: SystemCallWithoutWorkflow): string {
-  if (call.op === "run_command") return `run command "${approvalText(call.command)}"`;
-  if (call.op === "set_setting") return `set ${call.schema} ${call.key} to "${approvalText(call.value)}"`;
+  if (call.op === "run_command") return `run command "${call.command}"`;
+  if (call.op === "set_setting") return `set ${call.schema} ${call.key} to "${call.value}"`;
   return describeSystemCall(call);
 }
 
@@ -460,14 +460,14 @@ function riskForSingle(call: SystemCallWithoutWorkflow, prefix = ""): SystemRisk
     confirm,
     summary,
     reason: why,
-    question: confirm ? `Approve system action: ${prefix}${approvalSubject(call)}?` : "",
+    question: confirm ? approvalText(`Approve system action: ${prefix}${approvalSubject(call)}?`) : "",
   });
   const dangerous = (why: string, question?: string): SystemRisk => ({
     level: "dangerous",
     confirm: true,
     summary,
     reason: why,
-    question: question || `Approve dangerous system action: ${summary}?`,
+    question: approvalText(question || `Approve dangerous system action: ${summary}?`),
   });
   switch (call.op) {
     case "read_file":
@@ -491,7 +491,7 @@ function riskForSingle(call: SystemCallWithoutWorkflow, prefix = ""): SystemRisk
     case "run_command": {
       const danger = DANGEROUS_TYPED_RE.test(call.command) || /\brm\s+-[^\s]*[rf]|\bsudo\b|\bchmod\s+777\b|\bkillall\b/i.test(call.command);
       return danger
-        ? dangerous("terminal command looks destructive", `Approve destructive terminal command: "${approvalText(call.command)}"?`)
+        ? dangerous("terminal command looks destructive", `Approve destructive terminal command: "${call.command}"?`)
         : mutate("runs a terminal command");
     }
     case "set_setting":
@@ -533,7 +533,7 @@ export function assessSystemRisk(call: SystemCall, _ctx: { pathExists?: boolean 
     confirm,
     summary: label,
     reason: reasons.join("; ") || "workflow",
-    question: confirm ? `Approve ${label}? It includes consequential or visible steps.` : "",
+    question: confirm ? approvalText(`Approve ${label}? It includes consequential or visible steps.`) : "",
   };
 }
 
