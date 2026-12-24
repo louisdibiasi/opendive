@@ -7,8 +7,9 @@ import type { Action, ActionRecord } from "../types";
 export const RISKY_WORD_RE =
   /\b(send|submit|delete|remove|erase|purchase|buy|pay|payment|checkout|order|publish|post|tweet|transfer|book|subscribe|unsubscribe|drop|truncate|confirm|sign|archive|reset|message|msg|messaging|reply|respond|email|e-mail|mail|text|sms|dm|chat|whatsapp|telegram|signal|slack|discord|comment|share|upload|invite|contact|tell|inform|notify|ping|wipe|clear|discard|overwrite|replace|uninstall|refund|withdraw|allow|grant|approve|accept|reject|decline|report|block|ban|merge|deploy|release)\b/i;
 
+// A command can start the text or follow a separator: "cd x && rm -rf y".
 export const DANGEROUS_TYPED_RE =
-  /^\s*(?:rm\s+-[a-z]*[rf]|sudo\b|su\b|dd\s+if=|mkfs|fdisk|parted|shred\b|chmod\s+-R|chown\s+-R|shutdown|reboot|poweroff|halt\b|init\s+[06]|systemctl\s+(?:stop|disable|mask|poweroff|reboot)|kill\s+-9|pkill\b|killall\b|curl\b[^|]*\|\s*(?:ba|z)?sh|wget\b[^|]*\|\s*(?:ba|z)?sh|git\s+(?:reset\s+--hard|push\s+-f|push\s+--force|clean\s+-[a-z]*f)|npm\s+publish|terraform\s+destroy|kubectl\s+delete|docker\s+system\s+prune|>\s*\/dev\/sd[a-z]|:\(\)\s*\{|crontab\s+-r|passwd\b)/i;
+  /(?:^|[\n\r;&|(`])\s*(?:rm\s+-[a-z]*[rf]|sudo\b|su\b|dd\s+if=|mkfs|fdisk|parted|shred\b|chmod\s+-R|chown\s+-R|shutdown|reboot|poweroff|halt\b|init\s+[06]|systemctl\s+(?:stop|disable|mask|poweroff|reboot)|kill\s+-9|pkill\b|killall\b|curl\b[^|]*\|\s*(?:ba|z)?sh|wget\b[^|]*\|\s*(?:ba|z)?sh|git\s+(?:reset\s+--hard|push\s+-f|push\s+--force|clean\s+-[a-z]*f)|npm\s+publish|terraform\s+destroy|kubectl\s+delete|docker\s+system\s+prune|>\s*\/dev\/sd[a-z]|:\(\)\s*\{|crontab\s+-r|passwd\b|del\s+(?:\/\w(?::\w*)?\s+)*\/[sq]\b|(?:rmdir|rd)\s+(?:\/q\s+)?\/s\b|format\s+[a-z]:|diskpart\b|reg\s+delete\b|vssadmin\s+delete\b|(?:remove-item|ri|del|rmdir)\b[^\n;|&]*\s-(?:recurse|force)\b|(?:stop|restart)-computer\b|taskkill\b[^\n;|&]*\/f\b|format-volume\b|clear-disk\b)/i;
 
 /** Actions that close current work and can lose unsaved state. */
 const CLOSE_WORD_RE = /\b(close|quit|exit|discard|unsaved|log ?out|shut ?down)\b/i;
