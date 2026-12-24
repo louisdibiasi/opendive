@@ -3,6 +3,7 @@
  * human must approve before the executor is allowed to act.
  */
 import type { Action, ActionRecord } from "../types";
+import { approvalText } from "./approvalText";
 
 export const RISKY_WORD_RE =
   /\b(send|submit|delete|remove|erase|purchase|buy|pay|payment|checkout|order|publish|post|tweet|transfer|book|subscribe|unsubscribe|drop|truncate|confirm|sign|archive|reset|message|msg|messaging|reply|respond|email|e-mail|mail|text|sms|dm|chat|whatsapp|telegram|signal|slack|discord|comment|share|upload|invite|contact|tell|inform|notify|ping|wipe|clear|discard|overwrite|replace|uninstall|refund|withdraw|allow|grant|approve|accept|reject|decline|report|block|ban|merge|deploy|release)\b/i;
@@ -246,12 +247,12 @@ export function assessRisk(
       return risky(
         "dangerous-command",
         "typed shell command is destructive",
-        `Run this dangerous command? ${summary}`,
+        `Run this dangerous command? type "${approvalText(action.text)}"`,
       );
     }
     // A newline is typed as Enter, which can send or submit just like the key.
     if (/[\r\n]/.test(action.text) && (RISKY_WORD_RE.test(action.text) || isRiskyContext(task, history))) {
-      return risky("risky-enter", "typed newline can send or submit", `Send or submit? ${summary}`);
+      return risky("risky-enter", "typed newline can send or submit", `Send or submit? type "${approvalText(action.text)}"`);
     }
     return none();
   }
@@ -271,7 +272,7 @@ export function assessRisk(
     if (parts.includes("enter") || parts.includes("return")) {
       const typed = recentTypedText(history) || textSinceLastClick(history);
       if (isRiskyContext(task, history)) {
-        const suffix = typed ? ` after typing "${truncate(typed, 40)}"` : "";
+        const suffix = typed ? ` after typing "${approvalText(typed)}"` : "";
         return risky(
           "risky-enter",
           "Enter after typing in a consequential context can send or submit",

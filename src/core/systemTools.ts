@@ -7,6 +7,7 @@
  * src/platform/systemTools.ts.
  */
 import { posix } from "node:path";
+import { approvalText } from "./approvalText";
 import { DANGEROUS_TYPED_RE } from "./policy";
 import { controlModeInfo, modeAllowsSystemTools, modeAllowsVisibleInput, type ControlMode } from "./controlMode";
 import { parseLiveLines } from "./liveCommands";
@@ -443,6 +444,13 @@ export interface SystemRisk {
 
 type SystemCallWithoutWorkflow = Exclude<SystemCall, { op: "workflow_run" }>;
 
+/** Like describeSystemCall, but with nothing silently cut: this is what the user approves. */
+function approvalSubject(call: SystemCallWithoutWorkflow): string {
+  if (call.op === "run_command") return `run command "${approvalText(call.command)}"`;
+  if (call.op === "set_setting") return `set ${call.schema} ${call.key} to "${approvalText(call.value)}"`;
+  return describeSystemCall(call);
+}
+
 function riskForSingle(call: SystemCallWithoutWorkflow, prefix = ""): SystemRisk {
   const summary = `${prefix}${describeSystemCall(call)}`;
   const read = (): SystemRisk => ({ level: "read", confirm: false, summary, reason: "read-only", question: "" });
@@ -451,7 +459,7 @@ function riskForSingle(call: SystemCallWithoutWorkflow, prefix = ""): SystemRisk
     confirm,
     summary,
     reason: why,
-    question: confirm ? `Approve system action: ${summary}?` : "",
+    question: confirm ? `Approve system action: ${prefix}${approvalSubject(call)}?` : "",
   });
   const dangerous = (why: string, question?: string): SystemRisk => ({
     level: "dangerous",
@@ -482,7 +490,7 @@ function riskForSingle(call: SystemCallWithoutWorkflow, prefix = ""): SystemRisk
     case "run_command": {
       const danger = DANGEROUS_TYPED_RE.test(call.command) || /\brm\s+-[^\s]*[rf]|\bsudo\b|\bchmod\s+777\b|\bkillall\b/i.test(call.command);
       return danger
-        ? dangerous("terminal command looks destructive", `Approve destructive terminal command: "${quoteValueForSummary(call.command, 90)}"?`)
+        ? dangerous("terminal command looks destructive", `Approve destructive terminal command: "${approvalText(call.command)}"?`)
         : mutate("runs a terminal command");
     }
     case "set_setting":
@@ -731,7 +739,7 @@ export async function executeSystemCall(raw: unknown, opts: SystemExecutionOptio
             risk: lastRisk,
           };
         }
-        const q = `Approve workflow step ${i + 1}: run visible act lines "${step.lines.join(" ; ").slice(0, 120)}"?`;
+        const q = `Approve workflow step ${i + 1}: run visible act lines "${approvalText(step.lines.join(" ; "))}"?`;
         const approved = await opts.requestConfirmation(q, opts.signal);
         if (!approved) {
           return { ok: false, summary, output: `${outputs.join("\n")}\nDenied by user: workflow step ${i + 1} not executed.`.trim(), denied: true, error: "denied by user", risk: lastRisk };
