@@ -232,12 +232,14 @@ export function assessRisk(
   });
 
   if (action.type === "type" && action.text) {
-    // Each typed line is submitted on its own, so each one is checked.
-    if (action.text.split(/[\r\n]+/).some((line) => DANGEROUS_TYPED_RE.test(line))) {
+    // A shell joins lines ending in "\", "|" or "&&"; other lines run on their own.
+    const typed = action.text.replace(/\\[\r\n]+/g, "").replace(/([|&])[ \t]*[\r\n]+/g, "$1 ");
+    const bad = [action.text, ...typed.split(/[\r\n]+/)].find((line) => DANGEROUS_TYPED_RE.test(line));
+    if (bad !== undefined) {
       return risky(
         "dangerous-command",
         "typed shell command is destructive",
-        `Run this dangerous command? ${summary}`,
+        `Run this dangerous command? type "${truncate(bad.trim(), 120)}"`,
       );
     }
     // A newline is typed as Enter, which can send or submit just like the key.

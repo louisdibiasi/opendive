@@ -305,7 +305,7 @@ export function returnNeedsConfirmation(input: ReturnDecisionInput): ReturnDecis
   }
   if (input.allowSecretReturn === true) return { review: false, reason: "explicitly-allowed" };
   // A Tab or earlier Return can move focus after the field was inspected.
-  const movesFocus = input.actionType === "type" && /[\t\r\n][\s\S]*[\r\n]/.test((input.text ?? "").replace(/\r\n/g, "\n"));
+  const movesFocus = input.actionType === "type" && /[\t\r\n][\s\S]*[\r\n]/.test(input.text ?? "");
   if (movesFocus) return { review: true, reason: "return-after-focus-change" };
   const focused = input.focusedField ?? null;
   if (focused && isPasswordField(focused)) {
