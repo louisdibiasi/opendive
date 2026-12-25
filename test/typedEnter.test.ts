@@ -25,3 +25,17 @@ test("a typed newline gets the same password-field review as pressing Enter", ()
   );
   assert.equal(returnNeedsConfirmation({ actionType: "type", text: "x", focusedAvailable: false, sensitiveContext: true }).review, false);
 });
+
+test("a destructive command on a later typed line is still caught", () => {
+  for (const sep of ["\n", "\r", "\r\n"]) {
+    assert.equal(assessRisk({ type: "type", text: `echo hi${sep}rm -rf ~/x${sep}` }, "tidy up", []).kind, "dangerous-command");
+  }
+});
+
+test("Return after a typed Tab or newline is reviewed, since focus may have moved", () => {
+  const harmless = { available: true, focusedField: null, sensitiveContext: false };
+  for (const text of ["bob\thunter2\n", "first\nsecond\n"]) {
+    assert.equal(returnNeedsConfirmation({ actionType: "type", text, focusedAvailable: harmless.available }).review, true);
+  }
+  assert.equal(returnNeedsConfirmation({ actionType: "type", text: "hello\n", focusedAvailable: true }).review, false);
+});

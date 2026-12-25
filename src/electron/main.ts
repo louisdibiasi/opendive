@@ -2200,7 +2200,9 @@ async function sensitiveReturnReview(
   });
   if (!decision.review) return { review: false };
   const why =
-    decision.reason === "return-in-password-field"
+    decision.reason === "return-after-focus-change"
+      ? "The typed text moves between fields or lines before pressing Return."
+      : decision.reason === "return-in-password-field"
       ? "A password or secure field is focused, so Return may submit or confirm secret input."
       : "Field focus is unclear after recent typing, so Return may submit sensitive input.";
   return { review: true, question: `Approve pressing Return? ${why}` };

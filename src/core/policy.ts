@@ -232,7 +232,8 @@ export function assessRisk(
   });
 
   if (action.type === "type" && action.text) {
-    if (DANGEROUS_TYPED_RE.test(action.text)) {
+    // Each typed line is submitted on its own, so each one is checked.
+    if (action.text.split(/[\r\n]+/).some((line) => DANGEROUS_TYPED_RE.test(line))) {
       return risky(
         "dangerous-command",
         "typed shell command is destructive",
