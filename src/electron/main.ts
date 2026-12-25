@@ -24,6 +24,7 @@ import {
   blackoutBitmap,
   parseFocusedSnapshot,
   planFrameRedaction,
+  isReturnAction,
   returnNeedsConfirmation,
   type FocusedSnapshot,
   type FrameGeometry,
@@ -2177,30 +2178,22 @@ export interface DoneGuardResult {
   note: string;
 }
 
-function isReturnKeyAction(action: Action): boolean {
-  if (action.type !== "key") return false;
-  const keys = action.keys;
-  return Boolean(
-    keys &&
-      keys.length === 1 &&
-      /^(?:return|enter|kp_enter|kpenter|return_key|enter_key)$/i.test(String(keys[0]).trim()),
-  );
-}
-
 /** Return/Enter in a focused password field or ambiguous context needs approval. */
 async function sensitiveReturnReview(
   action: Action,
   history: ActionRecord[],
   signal?: AbortSignal,
 ): Promise<{ review: boolean; question?: string }> {
-  if (!isReturnKeyAction(action)) return { review: false };
+  if (!isReturnAction(action)) return { review: false };
   const snapshot = await atspiFocusedSnapshot(signal);
-  const typedRecently = history
-    .slice(-4)
-    .some((r) => r.action.type === "type" && String(r.action.text || "").trim().length > 0);
+  // Text typed ahead of a newline counts as recent typing too.
+  const typedRecently =
+    (action.type === "type" && String(action.text || "").trim().length > 0) ||
+    history.slice(-4).some((r) => r.action.type === "type" && String(r.action.text || "").trim().length > 0);
   const decision = returnNeedsConfirmation({
     actionType: action.type,
-    keys: action.keys,
+    keys: action.type === "key" ? action.keys : undefined,
+    text: action.type === "type" ? action.text : undefined,
     focusedField: snapshot.focused,
     focusedAvailable: snapshot.available,
     sensitiveContext: typedRecently,
@@ -2442,7 +2435,7 @@ async function executeLiveCommands(
           preview = await approvalPreviewForAction(action, review.label);
         }
       }
-      if (isReturnKeyAction(action)) {
+      if (isReturnAction(action)) {
         const sensitive = await sensitiveReturnReview(action, liveRecords, signal);
         if (sensitive.review) {
           if (question) question = `${question} Password or secret context: confirm before submitting.`;

@@ -6,6 +6,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Security
+
+- A line break in typed text now gets the same approval review as pressing Enter.
+
 ### Added
 
 - Settings > Appearance: accent color presets and a custom color, plus cursor style and size. Lime stays the default.

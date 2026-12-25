@@ -265,6 +265,8 @@ export function parseFocusedSnapshot(match: unknown): FocusedSnapshot {
 export interface ReturnDecisionInput {
   actionType: string;
   keys?: string[];
+  /** Text of a "type" action; a newline in it is typed as Return. */
+  text?: string;
   focusedField?: SensitiveFieldInfo | null;
   focusedAvailable?: boolean;
   /** True when other evidence (secret-named control, password manager) suggests a sensitive context. */
@@ -286,13 +288,19 @@ function isReturnKey(keys: string[] | undefined): boolean {
   );
 }
 
+/** True when an action presses Return: the key itself, or typed text with a newline. */
+export function isReturnAction(action: { type: string; keys?: string[]; text?: string }): boolean {
+  if (action.type === "key") return isReturnKey(action.keys);
+  return action.type === "type" && /[\r\n]/.test(action.text ?? "");
+}
+
 /**
  * Pressing Return/Enter while a password/secret field is focused (or while
  * focus is unknown/ambiguous in a sensitive context) must be confirmed unless
  * explicitly allowed.
  */
 export function returnNeedsConfirmation(input: ReturnDecisionInput): ReturnDecision {
-  if (input.actionType !== "key" || !isReturnKey(input.keys)) {
+  if (!isReturnAction({ type: input.actionType, keys: input.keys, text: input.text })) {
     return { review: false, reason: "not-return" };
   }
   if (input.allowSecretReturn === true) return { review: false, reason: "explicitly-allowed" };
