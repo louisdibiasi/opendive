@@ -51,3 +51,16 @@ test("commands split over typed lines are judged as one command, and shown", () 
 test("CRLF types two Returns, so the second one is reviewed", () => {
   assert.equal(returnNeedsConfirmation({ actionType: "type", text: "hello\r\n", focusedAvailable: true }).review, true);
 });
+
+test("joining continued lines never hides a line that was caught on its own", () => {
+  for (const text of ["sleep 1 &\nrm -rf ~/x\n", "true &&\nrm -rf ~/x\n", "echo a \\\\\nrm -rf ~/x\n", "cd /tmp; rm -rf ~/x\n"]) {
+    assert.equal(assessRisk({ type: "type", text }, "tidy up", []).kind, "dangerous-command", text);
+  }
+});
+
+test("the prompt says how much else will be typed", () => {
+  const question = assessRisk({ type: "type", text: "echo hi\nrm -rf ~/x\nreboot\n" }, "tidy up", []).question ?? "";
+  assert.match(question, /rm -rf ~\/x/);
+  assert.match(question, /reboot/);
+  assert.match(question, /3 lines/);
+});

@@ -232,14 +232,19 @@ export function assessRisk(
   });
 
   if (action.type === "type" && action.text) {
-    // A shell joins lines ending in "\", "|" or "&&"; other lines run on their own.
-    const typed = action.text.replace(/\\[\r\n]+/g, "").replace(/([|&])[ \t]*[\r\n]+/g, "$1 ");
-    const bad = [action.text, ...typed.split(/[\r\n]+/)].find((line) => DANGEROUS_TYPED_RE.test(line));
-    if (bad !== undefined) {
+    // Check every typed line and each command in it, plus lines a shell would join.
+    const lines = action.text.split(/\r\n|[\r\n]/).filter((line) => line.trim());
+    const joined = action.text.replace(/\\\r?\n/g, "").replace(/(\||&&)[ \t]*[\r\n]+/g, "$1 ").split(/[\r\n]+/);
+    const matches = (line: string) => [line, ...line.split(/;|&|\|/)].some((part) => DANGEROUS_TYPED_RE.test(part.trim()));
+    let bad = lines.filter(matches);
+    if (!bad.length) bad = [action.text, ...joined].filter(matches);
+    if (bad.length) {
+      const shown = bad.map((line) => `"${truncate(line.trim(), 120)}"`).join(", ");
+      const rest = lines.length > 1 ? ` All ${lines.length} lines will be typed.` : "";
       return risky(
         "dangerous-command",
         "typed shell command is destructive",
-        `Run this dangerous command? type "${truncate(bad.trim(), 120)}"`,
+        `Run this dangerous command? type ${shown}.${rest}`,
       );
     }
     // A newline is typed as Enter, which can send or submit just like the key.
